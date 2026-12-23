@@ -1,8 +1,7 @@
 # apt-dater-web — deploy with Arcane (or `docker compose up -d`).
 services:
   apt-dater-web:
-    image: apt-dater-web:latest   # loaded locally; there is no registry to pull from
-    pull_policy: never
+    image: ghcr.io/jplegat/apt-dater-web:latest   # amd64 + arm64; pin a version (e.g. :0.1.0) if you prefer
     container_name: apt-dater-web
     restart: unless-stopped
     ports:

@@ -47,12 +47,21 @@ ssh/known_hosts     pinned host keys
 | `ADW_CONCURRENCY` | `4` | Hosts checked in parallel |
 | `ADW_USERNAME` / `ADW_PASSWORD` | `admin` / empty | Basic auth when a password is set |
 
-## Build and deploy
+## Image and deploy
+The image is published to GitHub Container Registry for amd64 and arm64:
 ```
-scripts/build-and-ship.sh [ssh-host]   # build arm64 image in Colima, docker load on the host
+ghcr.io/jplegat/apt-dater-web:latest     # main branch, rebuilt weekly for Debian updates
+ghcr.io/jplegat/apt-dater-web:0.1.0      # release tags (git tag v0.1.0)
 ```
+GitHub Actions (`.github/workflows/image.yml`) builds it on every push to `main`, on
+`v*` tags, and every Monday (without cache, so Debian security updates get in).
+
 Copy `compose.yaml` into a project folder on the Docker host (with Arcane: its
-projects folder), set `ADW_PUBLIC_URL`, and deploy or redeploy it there.
+projects folder), set `ADW_PUBLIC_URL` and `ADW_PASSWORD`, and deploy. To update,
+pull the image and redeploy (in Arcane: redeploy with *pull*, or its image-update
+check).
+
+To build locally instead: `docker build -t apt-dater-web .`
 
 ## Adding a host
 Use **Add host** in the UI. It gives a one-line command to run on the new host as the
