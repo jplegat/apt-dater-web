@@ -24,7 +24,16 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch from this repo (SHA-256 object format),
+      # so fetch the source tree for this commit as a tarball instead.
+      - name: Get source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" \
+            | tar -xz --strip-components=1
+          ls -la
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
