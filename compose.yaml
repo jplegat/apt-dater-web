@@ -1,0 +1,17 @@
+# apt-dater-web — deploy with Arcane (or `docker compose up -d`).
+services:
+  apt-dater-web:
+    image: apt-dater-web:latest   # loaded locally; there is no registry to pull from
+    pull_policy: never
+    container_name: apt-dater-web
+    restart: unless-stopped
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./data:/data              # hosts.yaml, state, history, ssh key + known_hosts
+    environment:
+      ADW_PUBLIC_URL: "http://docker-host.lan:8180" # this app's URL as hosts reach it; used in the setup command
+      ADW_CHECK_INTERVAL_MIN: "360"                  # background apt-get update + check; 0 = off
+      ADW_CHECK_MODE: "refresh"                      # refresh (apt-get update first) or status
+      # ADW_USERNAME: "admin"                        # set ADW_PASSWORD to require a login
+      # ADW_PASSWORD: ""

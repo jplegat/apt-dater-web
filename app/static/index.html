@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <title>apt-dater web</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bfd'/%3E%3Cpath d='M16 23V9m-6 6 6-6 6 6' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/vendor/xterm.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <span class="brand-name">apt-dater <em>web</em></span>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost icon-only" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme"></button>
+      <button class="btn" id="refresh-all" title="apt-get update and check every host"></button>
+      <button class="btn primary" id="add-host"></button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="stats" id="stats" aria-label="Summary"></section>
+
+    <section class="toolbar" aria-label="Filters">
+      <div class="chips" id="filters" role="tablist"></div>
+      <label class="search">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="search" type="search" placeholder="Search hosts or packages" autocomplete="off">
+      </label>
+    </section>
+
+    <section id="hosts" class="host-groups" aria-live="polite"></section>
+  </main>
+
+  <!-- Host details drawer -->
+  <div class="scrim" id="drawer-scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-title"></aside>
+
+  <!-- Add / edit host -->
+  <dialog class="modal" id="host-dialog" aria-labelledby="host-dialog-title"></dialog>
+
+  <!-- Terminal -->
+  <dialog class="modal terminal-modal" id="term-dialog" aria-labelledby="term-title">
+    <div class="term-head">
+      <div class="term-title">
+        <span class="term-dot" id="term-dot"></span>
+        <h2 id="term-title">Terminal</h2>
+        <span class="pill" id="term-status"></span>
+      </div>
+      <button class="btn ghost icon-only" data-close-term aria-label="Close"></button>
+    </div>
+    <div class="term-body"><div id="term"></div></div>
+    <div class="term-foot" id="term-foot"></div>
+  </dialog>
+
+  <!-- Confirm -->
+  <dialog class="modal small" id="confirm-dialog"></dialog>
+
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+
+  <script src="/static/vendor/xterm.js"></script>
+  <script src="/static/vendor/addon-fit.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

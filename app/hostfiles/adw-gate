@@ -1,0 +1,75 @@
+#!/bin/sh
+# adw-gate: forced command for the apt-dater-web SSH key.
+#
+# Installed on each managed host as /usr/local/sbin/adw-gate and bound to the
+# web app's key in ~/.ssh/authorized_keys:
+#
+#   restrict,pty,command="/usr/local/sbin/adw-gate" ssh-ed25519 AAAA... apt-dater-web
+#
+# The key can then do only what is listed below: no shell, no forwarding.
+# A leading "apt-dater-host" word is accepted and dropped, so the same client
+# also works against apt-dater's own `command="apt-dater-host sshkey"` setup.
+
+set -f                      # no globbing while splitting the command line
+# shellcheck disable=SC2086
+set -- ${SSH_ORIGINAL_COMMAND:-}
+[ "${1:-}" = "apt-dater-host" ] && shift
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+
+extra_info() {
+    if [ -e /var/run/reboot-required ]; then
+        echo "REBOOTREQ: 1"
+        if [ -r /var/run/reboot-required.pkgs ]; then
+            echo "REBOOTPKGS: $(sort -u /var/run/reboot-required.pkgs | tr '\n' ' ')"
+        fi
+    else
+        echo "REBOOTREQ: 0"
+    fi
+    echo "UPTIME: $(cut -d. -f1 /proc/uptime)"
+    echo "HOSTNAME: $(hostname)"
+    # Upgrades that come from a security archive (Debian-Security, Ubuntu
+    # *-security). Simulation only; needs no root and takes no lock.
+    LC_ALL=C apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null |
+        awk '/^Inst / && tolower($0) ~ /security/ { print "SECURITY: " $2 }'
+}
+
+case "$cmd" in
+    status|refresh|kernel)
+        apt-dater-host "$cmd"
+        rc=$?
+        extra_info
+        exit $rc
+        ;;
+    upgrade)
+        exec apt-dater-host upgrade
+        ;;
+    install)
+        if [ $# -eq 0 ]; then
+            echo "ADW-ERR: install needs package names" >&2
+            exit 2
+        fi
+        for p in "$@"; do
+            case "$p" in
+                -*|*[!a-z0-9.+:-]*)
+                    echo "ADW-ERR: refusing package name '$p'" >&2
+                    exit 2
+                    ;;
+            esac
+        done
+        exec apt-dater-host install "$@"
+        ;;
+    reboot)
+        # Reboot a few seconds from now, so this SSH session can close cleanly.
+        if sudo -n systemd-run --quiet --on-active=5 /bin/systemctl reboot; then
+            echo "ADW-OK: reboot in 5 seconds"
+        else
+            echo "ADW-ERR: could not schedule reboot (sudo?)" >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "ADW-ERR: command not allowed: '$cmd'" >&2
+        exit 1
+        ;;
+esac
