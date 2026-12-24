@@ -28,6 +28,10 @@ spirit of [apt-dater](https://github.com/DE-IBH/apt-dater).
 - State-changing API calls need an `X-ADW` header; WebSockets check `Origin`.
 - Optional HTTP basic auth: set `ADW_PASSWORD` (and `ADW_USERNAME`).
   Without it, anyone on the LAN who can open the page can update and reboot hosts.
+- Safari does not send basic-auth credentials on WebSocket handshakes, so the
+  terminal WebSocket also accepts a ticket: the page gets one from
+  `POST /api/ws-ticket` (which needs the login) and puts it in the socket URL.
+  A ticket is random, works once and expires after 60 seconds.
 
 ## Layout of `/data`
 ```
@@ -106,6 +110,12 @@ does not let normal users read it. The app ignores it.
 apt-dater-host cannot match Raspberry Pi kernels to a package (`KERNELINFO 2`). The
 gate also reports the `/var/run/reboot-required` flag that Debian and Ubuntu packages
 set, and the UI uses that (plus apt-dater-host's own check where it works).
+
+### Update window says "Could not connect" in Safari (iPhone, iPad, Mac)
+Images before `4ac2a2d` (24 Dec 2026) needed the basic-auth login on the terminal
+WebSocket, which Safari does not send, so the server refused it and nothing ran on
+the host. Pull the current image. If the terminal still cannot connect, it now prints
+the reason: an SSH error, or the WebSocket close code (`1008` means not authorised).
 
 ## Develop
 ```
