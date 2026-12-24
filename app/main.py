@@ -8,6 +8,7 @@ import binascii
 import hmac
 import logging
 import re
+import secrets
 import time
 from contextlib import asynccontextmanager
 from typing import Any
@@ -99,9 +100,29 @@ async def guard(request: Request, call_next):
     return await call_next(request)
 
 
+# Single-use tickets for opening a terminal WebSocket. Safari (iOS and macOS)
+# does not send basic-auth credentials on WebSocket handshakes, so the page
+# gets a ticket over the authenticated API and puts it in the socket URL.
+TICKET_TTL_S = 60
+ws_tickets: dict[str, float] = {}
+
+
+@app.post("/api/ws-ticket")
+async def ws_ticket() -> dict[str, str]:
+    now = time.time()
+    for t, exp in list(ws_tickets.items()):
+        if exp < now:
+            ws_tickets.pop(t, None)
+    ticket = secrets.token_urlsafe(24)
+    ws_tickets[ticket] = now + TICKET_TTL_S
+    return {"ticket": ticket}
+
+
 def _ws_allowed(ws: WebSocket) -> bool:
-    if not _auth_ok(ws.headers.get("authorization")):
-        return False
+    if config.PASSWORD and not _auth_ok(ws.headers.get("authorization")):
+        exp = ws_tickets.pop(ws.query_params.get("ticket", ""), 0)
+        if exp < time.time():
+            return False
     origin = ws.headers.get("origin")
     if origin:
         host = ws.headers.get("host", "")

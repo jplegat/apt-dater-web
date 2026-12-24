@@ -627,11 +627,20 @@ function openTerminal(name, { action = "", packages = [], title } = {}) {
   ensureTerm();
   T.term.reset();
   T.term.options.disableStdin = false;
-  requestAnimationFrame(() => {
+  closeSocket();
+  requestAnimationFrame(async () => {
     try { T.fit.fit(); } catch {}
     const q = new URLSearchParams({ cols: T.term.cols, rows: T.term.rows });
     if (action) q.set("action", action);
     if (packages.length) q.set("packages", packages.join(","));
+    try {
+      // Safari sends no basic-auth credentials on WebSocket handshakes; a ticket stands in.
+      q.set("ticket", (await api("/api/ws-ticket", { method: "POST" })).ticket);
+    } catch (e) {
+      setTermStatus("bad", "Could not connect");
+      T.term.write(`\x1b[31m${e.message}\x1b[0m\r\n`);
+      return;
+    }
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const ws = new WebSocket(`${proto}://${location.host}/ws/hosts/${encodeURIComponent(name)}/session?${q}`);
     T.ws = ws;
@@ -659,8 +668,10 @@ function openTerminal(name, { action = "", packages = [], title } = {}) {
         toast(msg.message, "error");
       }
     };
-    ws.onclose = () => {
-      if ($("#term-status").textContent === "Connecting…") setTermStatus("bad", "Could not connect");
+    ws.onclose = (ev) => {
+      if ($("#term-status").textContent !== "Connecting…") return;
+      setTermStatus("bad", "Could not connect");
+      T.term.write(`\x1b[31mThe server closed the terminal connection (code ${ev.code})${ev.code === 1008 ? ": not authorised" : ""}.\x1b[0m\r\n`);
     };
   });
 }

@@ -79,13 +79,17 @@ class Session:
         host = self.store.hosts[self.host]
         self._write_meta()
         self.conn = await sshclient.connect(host.address, host.port, host.user)
-        self.proc = await self.conn.create_process(
-            self.command,
-            term_type="xterm-256color",
-            term_size=(cols, rows),
-            encoding=None,
-            stderr=asyncssh.STDOUT,
-        )
+        try:
+            self.proc = await self.conn.create_process(
+                self.command,
+                term_type="xterm-256color",
+                term_size=(cols, rows),
+                encoding=None,
+                stderr=asyncssh.STDOUT,
+            )
+        except (OSError, asyncssh.Error) as exc:
+            self.conn.close()
+            raise sshclient.SSHError(f"{host.address}: cannot start '{self.command}': {exc}") from exc
         asyncio.create_task(self._pump())
 
     async def _emit(self, msg: dict[str, Any]) -> None:
